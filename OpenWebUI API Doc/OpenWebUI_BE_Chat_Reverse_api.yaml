@@ -1,0 +1,534 @@
+openapi: 3.0.3
+info:
+  title: OpenWebUI Backend API
+  description: API Documentation for the OpenWebUI backend services based on observed interactions.
+  version: 1.0.0
+servers:
+  - url: http://10.220.220.197:3000
+    description: Default server instance
+
+paths:
+  /api/v1/chats/new:
+    post:
+      summary: Create a new chat
+      description: Initializes a new chat session.
+      tags:
+        - Chats
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewChatRequest'
+      responses:
+        '200':
+          description: Successfully created a new chat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /api/v1/chats/{chat_id}:
+    post:
+      summary: Update a chat
+      description: Updates the information or history of an existing chat identified by its ID.
+      tags:
+        - Chats
+      parameters:
+        - name: chat_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: The unique identifier of the chat to update.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateChatRequest'
+      responses:
+        '200':
+          description: Successfully updated the chat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          description: Chat not found
+
+  /api/chat/completions:
+    post:
+      summary: |-
+        Generate chat completion
+        message to the specified model within a chat context and returns the model's response.
+      tags:
+        - Chats
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatCompletionRequest'
+      responses:
+        '200':
+          description: Successfully generated a response from the model
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatCompletionResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /api/v1/chats/:
+    get:
+      summary: List chats
+      description: Retrieves a paginated list of chats for the authenticated user.
+      tags:
+        - Chats
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+          description: Page number for pagination.
+      responses:
+        '200':
+          description: Successfully retrieved the list of chats
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatListResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /api/v1/models/:
+    get:
+      summary:
+      description: Retrieves a list of machine learning models available for use.
+      tags:
+        - Models
+      responses:
+        '200':
+          description: Successfully retrieved the list of models
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ModelInfo'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /api/v1/tools/:
+    get:
+      summary: List available tools
+      description: Retrieves a list of tools that can be used within the chat environment.
+      tags:
+        - Tools
+      responses:
+        '200':
+          description: Successfully retrieved the list of tools
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ToolInfo'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /api/v1/knowledge/:
+    get:
+      summary: List knowledge collections
+      description: Retrieves a list of knowledge collections available to the user.
+      tags:
+        - Knowledge
+      responses:
+        '200':
+          description: Successfully retrieved the list of knowledge collections
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/KnowledgeCollectionInfo'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /api/v1/config/:
+    get:
+      summary: Get public server config
+      description: Retrieves public configuration settings for the OpenWebUI server.
+      tags:
+        - Config
+      responses:
+        '200':
+          description: Successfully retrieved the configuration
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicConfig'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /api/auths/me/:
+    get:
+      summary: Get current user info
+      description: Retrieves information about the currently authenticated user.
+      tags:
+        - Authentication
+      responses:
+        '200':
+          description: Successfully retrieved user information
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserInfo'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /api/v1/profile/image/me/:
+    get:
+      summary: Get current user profile image
+      description: Retrieves the profile image for the currently authenticated user.
+      tags:
+        - Authentication
+      responses:
+        '200':
+          description: Successfully retrieved the profile image
+          content:
+            image/png: # Or other image formats
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          description: Profile image not found
+
+  /api/v1/audio/to_text:
+    post:
+      summary: Transcribe audio to text
+      description: Converts an uploaded audio file into its textual representation.
+      tags:
+        - Audio
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: The audio file to transcribe.
+      responses:
+        '200':
+          description: Successfully transcribed the audio
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AudioTranscriptionResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /api/v1/Configs/frontend/components/:
+    get:
+      summary: Get frontend component config
+      description: Retrieves configuration settings for frontend UI components.
+      tags:
+        - Frontend Config
+      responses:
+        '200':
+          description: Successfully retrieved frontend component configuration
+          content:
+            application/json:
+              schema:
+                type: object # Schema depends on backend implementation
+                description: Frontend component settings.
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /api/v1/Configs/frontend/extensions/:
+    get:
+      summary: Get frontend extension config
+      description: Retrieves configuration settings for frontend extensions.
+      tags:
+        - Frontend Config
+      responses:
+        '200':
+          description: Successfully retrieved frontend extension configuration
+          content:
+            application/json:
+              schema:
+                type: object # Schema depends on backend implementation
+                description: Frontend extension settings.
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /api/v1/Configs/frontend/admin/:
+    get:
+      summary: Get admin frontend config
+      description: Retrieves configuration settings for the frontend admin panel (for users with admin privileges).
+      tags:
+        - Frontend Config
+      responses:
+        '200':
+          description: Successfully retrieved admin frontend configuration
+          content:
+            application/json:
+              schema:
+                type: object # Schema depends on backend implementation
+                description: Admin panel settings.
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+components:
+  schemas:
+    Message:
+      type: object
+      properties:
+        role:
+          type: string
+          enum: [user, assistant, system]
+          description: The role of the message author.
+        content:
+          type: string
+          description: The content of the message.
+      required:
+        - role
+        - content
+
+    NewChatRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          example: "New Chat"
+          description: Title for the new chat.
+        model:
+          type: string
+          example: "llama-3.1-8b-instruct"
+          description: The model ID to use for this chat.
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/Message'
+          description: Initial messages for the chat history.
+        # Add other optional fields if known
+      required:
+        - model
+
+    UpdateChatRequest:
+      type: object
+      properties:
+        # Based on typical chat updates, likely includes messages and title
+        title:
+          type: string
+          description: The updated title for the chat.
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/Message'
+          description: The full updated message history.
+        # Add other fields as needed
+      required:
+        # Usually, the full state is sent
+        - title
+        - messages
+
+    ChatCompletionRequest:
+      type: object
+      properties:
+        chat_id:
+          type: string
+          format: uuid
+          description: The unique identifier of the chat.
+        model:
+          type: string
+          description: to use for completion.
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/Message'
+          description: The message history for the context.
+        stream:
+          type: boolean
+          default: false
+          description: Whether to stream the response.
+        # Add other standard OpenAI completion params if used
+      required:
+        - model
+        - messages
+
+    ChatCompletionChoice:
+      type: object
+      properties:
+        index:
+          type: integer
+        message:
+          $ref: '#/components/schemas/Message'
+        finish_reason:
+          type: string
+          enum: [stop, length, function_call, content_filter]
+
+    ChatCompletionUsage:
+      type: object
+      properties:
+        prompt_tokens:
+          type: integer
+        completion_tokens:
+          type: integer
+        total_tokens:
+          type: integer
+
+    ChatCompletionResponse:
+      type: object
+      properties:
+        choices:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChatCompletionChoice'
+        usage:
+          $ref: '#/components/schemas/ChatCompletionUsage'
+        sources:
+          type: array
+          items:
+            type: object # Details from HAR show objects with hash, name, file_id, score, etc.
+            properties:
+              hash:
+                type: string
+              name:
+                type: string
+              file_id:
+                type: string
+                format: uuid
+              score:
+                type: number
+              embedding_config:
+                type: string # Serialized dict in HAR
+              source:
+                type: string
+              start_index:
+                type: integer
+              _chunk_hash:
+                type: string
+        statusHistory:
+          type: array
+          items:
+            type: object # Schema for status history details
+
+    ChatItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique identifier for the chat.
+        title:
+          type: string
+          description: Title of the chat.
+        updated_at:
+          type: integer
+          format: int64
+          description: Unix timestamp of last update.
+        created_at:
+          type: integer
+          format: int64
+          description: Unix timestamp of creation.
+        # Add other fields like user ID if consistently present
+
+    ChatListResponse:
+      type: object
+      properties:
+        # Assuming a common pattern like 'data' or direct array
+        # Based on typical pagination, might be an object like:
+        # items: array of ChatItem
+        # page: integer
+        # pages: integer
+        # total: integer
+        # For simplicity, assuming direct array based on common patterns
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChatItem'
+        page:
+          type: integer
+        pages:
+          type: integer
+        total:
+          type: integer
+
+    ChatResponse:
+      type: object
+      # Likely similar to ChatItem but could include more details like full messages
+      # For now, using ChatItem as base, could be expanded
+      allOf:
+        - $ref: '#/components/schemas/ChatItem'
+
+    ModelInfo:
+      type: object
+      # Properties depend on backend response, typically includes id, name, etc.
+      additionalProperties: true # As HAR shows varying structures
+
+    ToolInfo:
+      type: object
+      # Properties depend on backend response
+      additionalProperties: true # As HAR shows varying structures
+
+    KnowledgeCollectionInfo:
+      type: object
+      # Properties depend on backend response
+      additionalProperties: true # As HAR shows varying structures
+
+    PublicConfig:
+      type: object
+      # Properties depend on backend response
+      properties:
+        default_avatar:
+          type: string
+          format: uri
+          description: Default avatar image URL.
+
+    UserInfo:
+      type: object
+      # Properties depend on backend response
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        role:
+          type: string
+        email:
+          type: string
+        # Add other fields as per backend response
+
+    AudioTranscriptionResponse:
+      type: object
+      properties:
+        text:
+          type: string
+          description: The transcribed text from the audio file.
+
+  responses:
+    UnauthorizedError:
+      description: Authentication information is missing or invalid.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              detail:
+                type: string
+                example: "Not authenticated"

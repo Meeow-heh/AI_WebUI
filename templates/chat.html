@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="chat-layout" data-session-id="{{ session_id }}">
+    <!-- Sidebar с историей -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <button class="btn btn-new-chat" id="btn-new-chat" {% if is_readonly %}disabled{% endif %}>
+                ➕ Новый диалог
+            </button>
+        </div>
+
+        <div class="sidebar-section">
+            <h3>История</h3>
+            <ul class="dialog-list">
+                {% for archived in archived_dialogs %}
+                <li class="dialog-item {% if dialog.id == archived.id %}active{% endif %}">
+                    <a href="/dialog/{{ archived.id }}">
+                        <span class="dialog-preview">
+                            {% if archived.messages %}
+                            {{ archived.messages[0].content[:50] }}...
+                            {% else %}
+                            Пустой диалог
+                            {% endif %}
+                        </span>
+                        <span class="dialog-date">
+                            {{ archived.updated_at.strftime('%d.%m %H:%M') }}
+                        </span>
+                    </a>
+                    <button class="btn-delete-dialog" data-dialog-id="{{ archived.id }}" title="Удалить">
+                        ✕
+                    </button>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <div class="sidebar-footer">
+            <span class="username">👤 {{ username }}</span>
+            <a href="/logout" class="btn btn-logout">Выйти</a>
+        </div>
+    </aside>
+
+    <!-- Основная область чата -->
+    <div class="chat-main">
+        <div class="chat-container">
+            <div class="messages-area" id="messages">
+                {% if show_welcome and welcome_html %}
+                <div class="welcome-chat">
+                    {{ welcome_html | safe }}
+                </div>
+                {% endif %}
+
+                {% for message in dialog.messages %}
+                <div class="message message-{{ message.role.value }}">
+                    <div class="message-content">
+                        {% if message.rendered_html %}
+                            {{ message.rendered_html | safe }}
+                        {% else %}
+                            {{ message.content | safe }}
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            {% if not is_readonly %}
+            <form class="chat-input-form" id="chat-form" action="javascript:void(0)">
+                <div class="input-wrapper">
+                    <textarea
+                        id="user-input"
+                        name="message"
+                        placeholder="Спросите о лекарственных растениях..."
+                        rows="1"
+                    ></textarea>
+                    <button type="button" class="btn btn-send" id="btn-send">
+                        <span class="send-icon">➤</span>
+                    </button>
+                </div>
+            </form>
+            {% else %}
+            <div class="readonly-notice">
+                📚 Это архивный диалог
+                <a href="/" class="btn btn-small btn-primary">К текущему диалогу</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Кнопка показа sidebar на мобильных -->
+<button class="btn-toggle-sidebar" id="btn-toggle-sidebar">☰</button>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/app.js"></script>
+{% endblock %}
